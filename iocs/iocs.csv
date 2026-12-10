@@ -1,0 +1,15 @@
+type,value,context
+İşaret (dosya sonu),ENCRYPTEDAES256!,
+Uzantı ve not,.majin,
+Uzantı ve not,README.txt,
+Mutex,Global\majinahanashi_Mutex,
+Servis,majinSvc,
+Dosyalar,C:\Windows\Temp\majin.exe,
+Dosyalar,ADMIN$\Temp\majin.exe,
+Dosyalar,C:\ProgramData\majin.bmp,
+WFP sağlayıcısı,majinahanashi WFP,
+WFP sağlayıcısı,majinahanashi Net Filter,
+Gömülü açık anahtar öneki,BgIAAACkAABSU0Ex,
+Tox (kamuya açık örneğin notu),D88A20AAC1E01A9E7CB0B5FAAF2356CF130D916247C8476D7C230E38DCCFDD154CE76C48C25C,
+Sızıntı sitesi,lthicpjqc7gkn5eq3epxndc2uig3yngvcbdya4u3m3byjod5km4yuwqd.onion,
+sha256,2c3c34f1df0b2af29b9a068e7c87ffbd786a319a67b13d2b427e159a4e28656a,"Windows şifreleyicisi (MAJIN.exe, x64)"

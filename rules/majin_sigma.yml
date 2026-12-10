@@ -1,0 +1,95 @@
+title: MAJIN - Ransomware Service Or Mutex Artefacts
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b01
+status: experimental
+description: 'MAJIN kendini majinSvc adıyla servis olarak kurar ve C:\Windows\Temp\majin.exe ya da ADMIN$\Temp\majin.exe yolundan çalışır'
+logsource: {product: windows, service: system}
+detection:
+  selection:
+    EventID: 7045
+    ServiceName: 'majinSvc'
+  condition: selection
+level: critical
+tags: [attack.persistence, attack.t1543.003, attack.execution, attack.t1569.002]
+---
+title: MAJIN - Binary Written To Admin Share Or Temp
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b02
+status: experimental
+logsource: {product: windows, category: file_event}
+detection:
+  selection:
+    TargetFilename|endswith: ['\Windows\Temp\majin.exe', '\ProgramData\majin.bmp', 'C:\majin.bmp']
+  condition: selection
+level: critical
+tags: [attack.lateral_movement, attack.t1570]
+---
+title: MAJIN - Encrypted Files And Ransom Note
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b03
+status: experimental
+logsource: {product: windows, category: file_event}
+detection:
+  sel_ext:
+    TargetFilename|endswith: '.majin'
+  condition: sel_ext
+level: high
+tags: [attack.impact, attack.t1486]
+---
+title: MAJIN - Recovery Inhibition Command Chain
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b04
+status: experimental
+description: 'Hazırlık aşaması: gölge kopya silme, SystemRestore, WinRE ve önyükleme kurtarmasını kapatma, hazırda bekletmeyi kapatma, USN günlüğünü silme'
+logsource: {product: windows, category: process_creation}
+detection:
+  sel_vss: {Image|endswith: '\vssadmin.exe', CommandLine|contains: 'delete shadows /all /quiet'}
+  sel_sr: {Image|endswith: '\wmic.exe', CommandLine|contains|all: ['SystemRestore', 'Disable']}
+  sel_bcd: {Image|endswith: '\bcdedit.exe', CommandLine|contains: ['recoveryenabled no', 'bootstatuspolicy ignoreallfailures']}
+  sel_re: {Image|endswith: '\reagentc.exe', CommandLine|contains: '/disable'}
+  sel_pc: {Image|endswith: '\powercfg.exe', CommandLine|contains: '/hibernate off'}
+  sel_usn: {Image|endswith: '\fsutil.exe', CommandLine|contains|all: ['usn', 'deletejournal']}
+  condition: 1 of sel_*
+level: high
+tags: [attack.impact, attack.t1490]
+---
+title: MAJIN - EDR Network Silencing Via WFP Or QoS Throttling
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b05
+status: experimental
+description: 'WFP sağlayıcısı (majinahanashi WFP / Net Filter) ya da EDR süreçlerine 8 bit/sn ThrottleRateAction veren QoS ilkesi. WFP olayları için 5441/5447 ve 6417 denetimi açık olmalı.'
+logsource: {product: windows, service: security}
+detection:
+  sel_wfp:
+    EventID: [5441, 5447]
+    FilterName|contains: 'majinahanashi'
+  sel_wfp_provider:
+    EventID: [5441, 5447]
+    ProviderName|contains: 'majinahanashi'
+  condition: 1 of sel_*
+level: critical
+tags: [attack.defense_evasion, attack.t1562.001]
+---
+title: MAJIN - Encryption Speed-Up Registry Tweaks
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b06
+status: experimental
+description: 'SMB eşzamanlı istek sınırını (MaxMpxCt) ve bellek ayarlarını değiştirme; fidye yazılımlarında paylaşımları hızlı şifrelemek için görülür'
+logsource: {product: windows, category: registry_set}
+detection:
+  sel_smb:
+    TargetObject|endswith: '\Services\lanmanserver\parameters\MaxMpxCt'
+  sel_mem:
+    TargetObject|endswith: ['\Session Manager\Memory Management\LargeSystemCache', '\Session Manager\Memory Management\DisablePagingExecutive']
+  filter:
+    Image|endswith: ['\svchost.exe', '\services.exe', '\TrustedInstaller.exe']
+  condition: 1 of sel_* and not filter
+falsepositives: ['Sunucu performans ayarı yapan yöneticiler']
+level: high
+tags: [attack.defense_evasion, attack.t1112]
+---
+title: MAJIN - Remote Service Deployment Over Admin Share
+id: 5d0c3b1e-6a2f-4b9e-8c11-2f7e9a4d6b07
+status: experimental
+description: 'Yayılma: ADMIN$ üzerinden kopyalanan majin.exe, uzak makinede --service --nolan ile servis olarak başlatılır'
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    CommandLine|contains|all: ['majin.exe', '--service', '--nolan']
+  condition: selection
+level: critical
+tags: [attack.lateral_movement, attack.t1021.002, attack.execution, attack.t1569.002]
